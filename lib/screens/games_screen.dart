@@ -14,14 +14,15 @@
 /// - Empty state handling
 /// ============================================================================
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show Colors;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Colors;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../colors.dart';
 import '../models.dart';
 import '../state.dart';
+import '../widget/nav_back_button.dart';
 
 /// Screen displaying the list of all saved games.
 ///
@@ -44,8 +45,7 @@ class GamesScreen extends ConsumerWidget {
         backgroundColor: AppColors.surface,
         border: null,
         // Leading widget - custom back button
-        leading: CupertinoNavigationBarBackButton(
-          color: AppColors.accent,
+        leading: NavBackButton(
           onPressed: () => context.go('/'),
         ),
         middle: Text(

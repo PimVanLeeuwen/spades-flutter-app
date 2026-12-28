@@ -17,7 +17,7 @@
 /// - Next 6 digits = RGB color in hex
 /// ============================================================================
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A static class containing all color constants used throughout the app.
 ///

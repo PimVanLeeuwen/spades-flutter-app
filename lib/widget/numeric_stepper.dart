@@ -17,7 +17,7 @@
 /// 4. **Accessible** - Clear visual feedback for enabled/disabled states
 /// ============================================================================
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:spades/colors.dart';
 
 /// A Cupertino-styled numeric stepper with increment/decrement buttons.

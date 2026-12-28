@@ -13,8 +13,8 @@
 /// 4. Professional, polished appearance
 /// ============================================================================
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show Colors;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Colors;
 import 'package:spades/colors.dart';
 
 /// A Cupertino-themed read-only field that displays text with optional

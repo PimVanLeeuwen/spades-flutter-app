@@ -30,8 +30,8 @@
 /// ============================================================================
 
 import 'package:confetti/confetti.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spades/widget/readonly_field.dart';
@@ -40,6 +40,7 @@ import '../colors.dart';
 import '../models.dart';
 import '../scoring.dart';
 import '../state.dart';
+import '../widget/nav_back_button.dart';
 import '../widget/numeric_stepper.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -258,8 +259,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
               ),
             ),
             // Back button with auto-save
-            leading: CupertinoNavigationBarBackButton(
-              color: AppColors.accent,
+            leading: NavBackButton(
               onPressed: () async {
                 // Save before leaving
                 _game = _game.copyWith(updatedAt: DateTime.now());
