@@ -39,30 +39,28 @@ class AppColors {
   // Primary Brand Colors
   // ─────────────────────────────────────────────────────────────────────────
 
-  /// Primary brand color - deep navy blue
-  /// Used for: primary buttons, headers, key UI elements
-  static const primary = Color(0xFF0D1B2A);
+  /// Text and icons on top of [accent].
+  static const primary = Color(0xFF06212A);
 
-  /// Secondary accent color - slate blue
-  /// Used for: secondary buttons, hover states, borders
-  static const secondary = Color(0xFF1B263B);
+  /// Borders and disabled icons.
+  static const secondary = Color(0xFF2C4260);
 
   /// Accent color - vibrant teal
   /// Used for: call-to-action elements, highlights, interactive elements
-  static const accent = Color(0xFF00B4D8);
+  static const accent = Color(0xFF22BFE0);
 
   // ─────────────────────────────────────────────────────────────────────────
   // Background Colors
   // ─────────────────────────────────────────────────────────────────────────
 
   /// Main background color - dark blue-gray
-  static const background = Color(0xFF0D1B2A);
+  static const background = Color(0xFF0D1826);
 
   /// Surface color for cards and elevated content
-  static const surface = Color(0xFF1B263B);
+  static const surface = Color(0xFF162335);
 
   /// Slightly elevated surface for nested cards
-  static const surfaceElevated = Color(0xFF243447);
+  static const surfaceElevated = Color(0xFF1E2E44);
 
   // ─────────────────────────────────────────────────────────────────────────
   // Text Colors
@@ -72,26 +70,26 @@ class AppColors {
   static const textPrimary = Color(0xFFE0E6ED);
 
   /// Secondary text - lower emphasis for supporting content
-  static const textSecondary = Color(0xFF8892A0);
+  static const textSecondary = Color(0xFFA3B0C2);
 
   /// Muted text - lowest emphasis for hints and disabled states
-  static const textMuted = Color(0xFF5C6370);
+  static const textMuted = Color(0xFF8593A6);
 
   // ─────────────────────────────────────────────────────────────────────────
   // Semantic Colors (for game state feedback)
   // ─────────────────────────────────────────────────────────────────────────
 
   /// Success state - winning, achieved nil
-  static const success = Color(0xFF00C853);
+  static const success = Color(0xFF4CC38A);
 
   /// Warning state - approaching bag penalty
-  static const warning = Color(0xFFFFB300);
+  static const warning = Color(0xFFF2C063);
 
   /// Error/danger state - failed bid, bag penalty, losing
-  static const error = Color(0xFFFF5252);
+  static const error = Color(0xFFF07F7F);
 
   /// Info state - neutral information
-  static const info = Color(0xFF00B4D8);
+  static const info = Color(0xFF22BFE0);
 
   // ─────────────────────────────────────────────────────────────────────────
   // Card Game Specific Colors
@@ -101,8 +99,8 @@ class AppColors {
   static const spade = Color(0xFF415A77);
 
   /// Team A indicator color
-  static const teamA = Color(0xFF00B4D8);
+  static const teamA = Color(0xFF22BFE0);
 
   /// Team B indicator color
-  static const teamB = Color(0xFFE07A5F);
+  static const teamB = Color(0xFFE8846A);
 }

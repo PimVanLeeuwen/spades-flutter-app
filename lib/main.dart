@@ -216,7 +216,13 @@ class App extends StatelessWidget {
     // - Theme propagation to all child widgets
     return CupertinoApp.router(
       // App title shown in task switchers, browser tabs, etc.
-      title: 'Spades Scorer',
+      title: 'Scorebord',
+
+      // The app is Dutch only. This also tells the browser which language the
+      // page is in, so it does not offer to translate it.
+      locale: const Locale('nl'),
+      supportedLocales: const [Locale('nl')],
+      localizationsDelegates: GlobalCupertinoLocalizations.delegates,
 
       // Apply our custom theme to all Cupertino widgets
       theme: theme,

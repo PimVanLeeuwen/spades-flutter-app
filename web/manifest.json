@@ -1,11 +1,12 @@
 {
-    "name": "spades",
-    "short_name": "spades",
+    "name": "Scorebord",
+    "short_name": "Scorebord",
+    "lang": "nl",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D1826",
+    "theme_color": "#0D1826",
+    "description": "Houd de score bij van Spades en Boeren Bridge.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
