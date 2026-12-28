@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../colors.dart';
+import '../games/game_text.dart';
 import '../games/recent_players.dart';
-import '../models.dart';
-import '../state.dart';
+import '../games/saved_games.dart';
 import '../widget/app_card.dart';
 import '../widget/app_page.dart';
 import '../widget/new_spades_sheet.dart';
@@ -16,8 +16,8 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final games = ref.watch(gamesProvider);
-    final lastGame = games.firstOrNull;
+    final games = ref.watch(savedGamesProvider).value ?? const [];
+    final lastGame = games.where((game) => !game.isFinished).firstOrNull;
 
     return AppPage(
       title: 'Scorebord',
@@ -26,10 +26,9 @@ class HomeScreen extends ConsumerWidget {
           const SectionTitle('Verder spelen'),
           _LinkCard(
             icon: CupertinoIcons.play_fill,
-            title: _teamNames(lastGame),
-            subtitle:
-                'Spades, ${_count(lastGame.hands.length, 'ronde', 'rondes')}',
-            onPressed: () => context.push('/play/${lastGame.id}'),
+            title: gameTitle(lastGame),
+            subtitle: gameSubtitle(lastGame),
+            onPressed: () => context.push(gameRoute(lastGame)),
           ),
         ],
         const SectionTitle('Nieuw spel'),
@@ -65,7 +64,7 @@ class HomeScreen extends ConsumerWidget {
           title: 'Eerdere spellen',
           subtitle: games.isEmpty
               ? 'Nog geen spellen'
-              : _count(games.length, 'spel', 'spellen'),
+              : countOf(games.length, 'spel', 'spellen'),
           onPressed: () => context.push('/games'),
         ),
         const SizedBox(height: 24),
@@ -82,33 +81,14 @@ class HomeScreen extends ConsumerWidget {
     final names = await showNewSpadesSheet(
       context,
       suggestions: recentPlayers([
-        for (final game in ref.read(gamesProvider))
-          [for (final player in _inTeamOrder(game.players)) player.name],
+        for (final game in ref.read(savedGamesProvider).value ?? const [])
+          game.players,
       ]),
     );
     if (names == null) return;
-    final [a, b, c, d] = names;
-    // The current game model seats partners across from each other.
-    final id = await ref
-        .read(gamesProvider.notifier)
-        .createGame(playerNames: [a, c, b, d]);
-    if (context.mounted) context.push('/play/$id');
+    final game = await ref.read(savedGamesProvider.notifier).startSpades(names);
+    if (context.mounted) context.push(gameRoute(game));
   }
-
-  static List<Player> _inTeamOrder(List<Player> seats) => [
-    seats[0],
-    seats[2],
-    seats[1],
-    seats[3],
-  ];
-
-  static String _teamNames(Game game) {
-    final [a, b, c, d] = _inTeamOrder(game.players);
-    return '${a.name} en ${b.name} tegen ${c.name} en ${d.name}';
-  }
-
-  static String _count(int count, String one, String many) =>
-      '$count ${count == 1 ? one : many}';
 }
 
 const _titleStyle = TextStyle(

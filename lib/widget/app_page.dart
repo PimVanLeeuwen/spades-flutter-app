@@ -3,8 +3,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import '../colors.dart';
 import 'nav_back_button.dart';
 
-/// The frame of every screen: a title bar and a scrolling column that stays
-/// narrow on wide screens.
+/// The frame of every screen: a title bar, an optional header that stays in
+/// view, and a scrolling column that stays narrow on wide screens.
 class AppPage extends StatelessWidget {
   static const maxWidth = 520.0;
 
@@ -12,7 +12,10 @@ class AppPage extends StatelessWidget {
 
   /// Shows a back arrow when set.
   final VoidCallback? onBack;
-  final Widget? trailing;
+
+  /// Stays in place while the [children] scroll.
+  final Widget? header;
+  final ScrollController? controller;
   final List<Widget> children;
 
   const AppPage({
@@ -20,12 +23,14 @@ class AppPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.onBack,
-    this.trailing,
+    this.header,
+    this.controller,
   });
 
   @override
   Widget build(BuildContext context) {
     final onBack = this.onBack;
+    final header = this.header;
     return CupertinoPageScaffold(
       backgroundColor: AppColors.background,
       navigationBar: CupertinoNavigationBar(
@@ -35,18 +40,33 @@ class AppPage extends StatelessWidget {
         border: null,
         leading: onBack == null ? null : NavBackButton(onPressed: onBack),
         middle: Text(title),
-        trailing: trailing,
       ),
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final side = (constraints.maxWidth - maxWidth) / 2;
-            return ListView(
-              padding: EdgeInsets.symmetric(
-                horizontal: side > 12 ? side : 12,
-                vertical: 12,
-              ),
-              children: children,
+            final space = (constraints.maxWidth - maxWidth) / 2;
+            final side = space > 12 ? space : 12.0;
+            return Column(
+              children: [
+                if (header != null)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(side, 8, side, 0),
+                    child: header,
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: controller,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: side,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         ),

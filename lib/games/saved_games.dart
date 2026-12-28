@@ -44,6 +44,19 @@ class SavedGames extends AsyncNotifier<List<SavedGame>> {
     await ref.read(gameStoreProvider).save(changed);
   }
 
+  /// Changes the latest version of a game, so quick taps after each other all
+  /// count. Does nothing when the game is gone or [change] returns it as is.
+  Future<void> change<T extends SavedGame>(
+    String id,
+    T Function(T game) change,
+  ) async {
+    await future;
+    final game = state.requireValue.where((game) => game.id == id).firstOrNull;
+    if (game is! T) return;
+    final changed = change(game);
+    if (!identical(changed, game)) await save(changed);
+  }
+
   Future<void> delete(String id) async {
     await future;
     await ref.read(gameStoreProvider).delete(id);
