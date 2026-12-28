@@ -20,19 +20,34 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Houd de score bij van Spades en Boeren Bridge.">
 
+  <meta name="theme-color" content="#0D1826">
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Scorebord">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/x-icon" href="favicon.ico"/>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
   <title>Scorebord</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- No white flash before the app draws its first frame. -->
+  <style>html, body { background: #0D1826; }</style>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Keeps the app on the device, so it also opens without a connection.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service_worker.js').catch((error) =>
+          console.warn('Offline use is not available:', error));
+      });
+    }
+  </script>
 </body>
 </html>

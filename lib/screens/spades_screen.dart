@@ -34,6 +34,19 @@ class _SpadesScreenState extends GameScreenState<SpadesGame, SpadesScreen> {
   @override
   String get title => 'Spades';
 
+  Future<void> _editOpenHand(HandChange edit) async {
+    var nilDecided = false;
+    await change((game) {
+      final hand = edit(game.openHand);
+      nilDecided =
+          game.openHand.problems.contains(HandProblem.nilUndecided) &&
+          !hand.problems.contains(HandProblem.nilUndecided);
+      return game.withOpenHand(hand);
+    });
+    // The extra row for nil can have pushed the button off the screen.
+    if (nilDecided) scrollToEnd();
+  }
+
   Future<void> _finishHand() async {
     await change(
       (game) => game.openHand.isComplete && !game.isFinished
@@ -100,8 +113,7 @@ class _SpadesScreenState extends GameScreenState<SpadesGame, SpadesScreen> {
             players: game.players,
             hand: hand,
             result: _preview(hand, before),
-            onChange: (edit) =>
-                change((game) => game.withOpenHand(edit(game.openHand))),
+            onChange: _editOpenHand,
           ),
         ),
         const SizedBox(height: 8),

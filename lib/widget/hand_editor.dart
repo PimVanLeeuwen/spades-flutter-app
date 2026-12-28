@@ -48,11 +48,8 @@ class HandEditor extends StatelessWidget {
                 _bid(player).isNil ? _buildNil(player) : const SizedBox(),
           ),
         _teamRow('Slagen', _buildTricks),
-        if (result != null)
-          _teamRow(
-            'Punten',
-            (team) => _Points(team == 0 ? result.$1 : result.$2),
-          ),
+        // Always there, so completing the hand does not move the button below.
+        _pointsRow('Punten', [_Points(result?.$1), _Points(result?.$2)]),
       ],
     );
   }
@@ -139,9 +136,19 @@ class HandEditor extends StatelessWidget {
   Widget _teamRow(String label, Widget Function(int team) build) =>
       _row(label, [build(0), build(1)]);
 
-  static Widget _row(String label, List<Widget> cells) => Padding(
+  /// The label is level with the first line of the cells.
+  static Widget _pointsRow(String label, List<Widget> cells) =>
+      _row(label, cells, align: CrossAxisAlignment.baseline);
+
+  static Widget _row(
+    String label,
+    List<Widget> cells, {
+    CrossAxisAlignment align = CrossAxisAlignment.center,
+  }) => Padding(
     padding: const EdgeInsets.only(top: _gap),
     child: Row(
+      crossAxisAlignment: align,
+      textBaseline: TextBaseline.alphabetic,
       children: [
         SizedBox(
           width: _labelWidth,
@@ -229,34 +236,39 @@ class _NilChoice extends StatelessWidget {
   );
 }
 
-/// The points of one team in this hand, with what is behind them.
+/// The points of one team in this hand, with what is behind them. Takes the
+/// same space without a result.
 class _Points extends StatelessWidget {
-  final TeamResult result;
+  final TeamResult? result;
 
   const _Points(this.result);
 
   @override
   Widget build(BuildContext context) {
+    final result = this.result;
     final notes = [
-      if (result.bags > 0) countOf(result.bags, 'overslag', 'overslagen'),
-      if (result.bagPenalty != 0) 'straf ${result.bagPenalty}',
+      if (result != null && result.bags > 0)
+        countOf(result.bags, 'overslag', 'overslagen'),
+      if (result != null && result.bagPenalty != 0)
+        'straf ${result.bagPenalty}',
     ];
     return Column(
       children: [
         Text(
-          signed(result.handTotal),
+          result == null ? '-' : signed(result.handTotal),
           style: TextStyle(
-            color: pointsColor(result.handTotal),
+            color: result == null
+                ? AppColors.textMuted
+                : pointsColor(result.handTotal),
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (notes.isNotEmpty)
-          Text(
-            notes.join(', '),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
+        Text(
+          notes.join(', '),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
       ],
     );
   }

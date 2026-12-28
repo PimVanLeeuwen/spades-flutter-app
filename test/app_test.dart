@@ -207,6 +207,42 @@ void main() {
       expect(find.text('1 overslag'), findsOneWidget);
     });
 
+    testWidgets('filling in a hand keeps the button in place', (tester) async {
+      // Wide, because the font in tests is, and lines should not wrap here.
+      await open(
+        tester,
+        at: '/spades/g',
+        game: _game(hands: 5),
+        size: const Size(800, 812),
+      );
+      final button = find.text('Ronde 6 afronden');
+      final before = tester.getCenter(button);
+      for (final name in _names) {
+        await tapLabel(tester, 'Bod van $name, meer', 2);
+      }
+      await tapLabel(tester, 'Slagen van Anna en Bram, meer');
+      await tester.pumpAndSettle();
+      expect(find.text('5 overslagen'), findsOneWidget);
+      expect(enabled(tester, 'Ronde 6 afronden'), isTrue);
+      expect(tester.getCenter(button), before);
+    });
+
+    testWidgets('after choosing a nil result the button is in view', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        at: '/spades/g',
+        game: _game(hands: 5),
+        size: const Size(375, 480),
+      );
+      await tapLabel(tester, 'Bod van Dewi, minder');
+      await tester.pumpAndSettle();
+      expect(find.text('Ronde 6 afronden').hitTestable(), findsNothing);
+      await tapText(tester, 'Gehaald');
+      expect(find.text('Ronde 6 afronden').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('an impossible nil cannot be finished', (tester) async {
       await open(
         tester,

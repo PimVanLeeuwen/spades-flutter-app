@@ -35,7 +35,8 @@ jobs:
       - name: Build Web
         run: |
           flutter --version
-          flutter build web --release --base-href /
+          flutter build web --release --base-href / --no-web-resources-cdn
+          dart run tool/prepare_offline.dart
 
       - name: Add CNAME for custom domain
         run: echo spades.pvleeuwen.com > build/web/CNAME
