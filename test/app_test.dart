@@ -6,6 +6,7 @@ import 'package:spades/games/saved_games.dart';
 import 'package:spades/main.dart';
 import 'package:spades/spades/spades_game.dart';
 import 'package:spades/spades/spades_hand.dart';
+import 'package:spades/widget/spades_win_card.dart';
 
 import 'games/memory_store.dart';
 
@@ -123,6 +124,26 @@ void main() {
       await open(tester, game: _game(hands: 6));
       expect(find.text('Verder spelen'), findsNothing);
       expect(find.text('1 spel'), findsOneWidget);
+    });
+
+    testWidgets('the history shows scores, winners and open games', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, at: '/games', game: _game(hands: 6));
+      expect(find.text('Afgelopen'), findsOneWidget);
+      expect(find.text('Nog bezig'), findsNothing);
+      expect(find.text('540'), findsOneWidget);
+      expect(find.text('240'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.suit_spade_fill), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Gewonnen')), findsOneWidget);
+
+      await open(tester, at: '/games', game: _game(hands: 1));
+      expect(find.text('Afgelopen'), findsNothing);
+      expect(find.text('Nog bezig'), findsOneWidget);
+      expect(find.text('90'), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.suit_spade_fill), findsNothing);
+      semantics.dispose();
     });
 
     testWidgets('a game can be deleted from the history', (tester) async {
@@ -259,8 +280,49 @@ void main() {
       );
       expect(find.textContaining('winnen'), findsNothing);
       await tapText(tester, 'Ronde 6 afronden');
-      expect(find.text('Anna en Bram winnen na 6 rondes'), findsOneWidget);
+      expect(find.text('Anna en Bram winnen').hitTestable(), findsOneWidget);
+      expect(find.text('540 tegen 240 na 6 rondes'), findsOneWidget);
       expect(find.text('Ronde 7'), findsNothing);
+    });
+
+    testWidgets('a correction can decide the game and shows the result', (
+      tester,
+    ) async {
+      // The failed first hand keeps the first team below 500.
+      final game = _game(hands: 6)
+          .withCorrectedHand(0, _hand((5, 4), (3, 1), 8));
+      await open(
+        tester,
+        at: '/spades/g',
+        game: game,
+        size: const Size(375, 480),
+      );
+      expect(find.byType(SpadesWinCard), findsNothing);
+      await tester.ensureVisible(find.text('Ronde 1'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Ronde 1');
+      await tester.tap(
+        find.bySemanticsLabel('Slagen van Anna en Bram, meer').first,
+      );
+      await tester.pump();
+      await tapText(tester, 'Wijziging opslaan');
+      expect((await stored()).winner, 0);
+      expect(find.text('Anna en Bram winnen').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the second team wins with its own score first', (
+      tester,
+    ) async {
+      final game = SpadesGame(
+        id: 'g',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        players: _names,
+        hands: [for (var i = 0; i < 6; i++) _hand((3, 1), (5, 4), 4)],
+      );
+      await open(tester, at: '/spades/g', game: game);
+      expect(find.text('Cas en Dewi winnen'), findsOneWidget);
+      expect(find.text('540 tegen 240 na 6 rondes'), findsOneWidget);
     });
 
     testWidgets('a correction can undo the win', (tester) async {
@@ -327,9 +389,18 @@ void main() {
         secondTeam: TeamHand(secondBid: PlayerBid.nil(NilResult.made)),
       ),
     );
-    for (final at in ['/', '/games', '/spades/g']) {
-      await open(tester, at: at, game: game, size: const Size(320, 480));
-      expect(tester.takeException(), isNull, reason: at);
+    final won = SpadesGame(
+      id: 'g',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+      players: game.players,
+      hands: [for (var i = 0; i < 6; i++) _hand((5, 4), (3, 1), 9)],
+    );
+    for (final game in [game, won]) {
+      for (final at in ['/', '/games', '/spades/g']) {
+        await open(tester, at: at, game: game, size: const Size(320, 480));
+        expect(tester.takeException(), isNull, reason: at);
+      }
     }
   });
 }

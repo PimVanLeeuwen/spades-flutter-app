@@ -30,3 +30,5 @@ abstract final class AppColors {
   static const teamA = Color(0xFF22BFE0);
   static const teamB = Color(0xFFE8846A);
 }
+
+Color teamColor(int team) => team == 0 ? AppColors.teamA : AppColors.teamB;

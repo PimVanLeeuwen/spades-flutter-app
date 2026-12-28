@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../colors.dart';
 import '../games/game_text.dart';
+import '../games/saved_game.dart';
 import '../games/saved_games.dart';
 import '../spades/spades_game.dart';
 import '../spades/spades_hand.dart';
@@ -14,6 +15,7 @@ import '../widget/app_page.dart';
 import '../widget/hand_editor.dart';
 import '../widget/message_page.dart';
 import '../widget/spades_score_header.dart';
+import '../widget/spades_win_card.dart';
 
 /// Keeps the score of one game of Spades.
 class SpadesScreen extends ConsumerStatefulWidget {
@@ -42,7 +44,16 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
 
   void _leave() => context.canPop() ? context.pop() : context.go('/');
 
+  SpadesGame? _find(List<SavedGame>? games) => games
+      ?.whereType<SpadesGame>()
+      .where((game) => game.id == widget.gameId)
+      .firstOrNull;
+
+  bool get _isWon =>
+      _find(ref.read(savedGamesProvider).value)?.isFinished ?? false;
+
   Future<void> _change(SpadesGame Function(SpadesGame game) change) async {
+    final wasWon = _isWon;
     var failed = false;
     try {
       await ref
@@ -51,7 +62,10 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
     } catch (_) {
       failed = true;
     }
-    if (mounted && failed != _saveFailed) setState(() => _saveFailed = failed);
+    if (!mounted) return;
+    if (failed != _saveFailed) setState(() => _saveFailed = failed);
+    // A correction can decide the game too, so bring the result into view.
+    if (!wasWon && _isWon) _scrollToEnd();
   }
 
   Future<void> _finishHand() async {
@@ -107,10 +121,7 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
   @override
   Widget build(BuildContext context) {
     final games = ref.watch(savedGamesProvider);
-    final game = games.value
-        ?.whereType<SpadesGame>()
-        .where((game) => game.id == widget.gameId)
-        .firstOrNull;
+    final game = _find(games.value);
     if (game == null) {
       if (games.isLoading) return const AppPage(title: 'Spades', children: []);
       return MessagePage(
@@ -144,7 +155,10 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
             ),
           const SizedBox(height: 6),
         ],
-        if (!game.isFinished) _buildOpenHand(game, results.lastOrNull),
+        if (game.winner case final winner?)
+          SpadesWinCard(game: game, winner: winner)
+        else
+          _buildOpenHand(game, results.lastOrNull),
       ],
     );
   }
