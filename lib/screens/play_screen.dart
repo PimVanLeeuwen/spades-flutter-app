@@ -99,9 +99,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
   /// Tracks which team has won (if any) to trigger confetti only once per win.
   _Winner _currentWinner = _Winner.none;
 
-  /// Tracks if we've already shown confetti for the current winner.
-  bool _hasShownConfetti = false;
-
   @override
   void initState() {
     super.initState();
@@ -395,7 +392,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     // If winner changed to a winning state, trigger confetti
     if (newWinner != _Winner.none && newWinner != _currentWinner) {
       _currentWinner = newWinner;
-      _hasShownConfetti = true;
       // Schedule confetti after frame to avoid calling during build
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -405,7 +401,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
     } else if (newWinner == _Winner.none) {
       // Reset if no winner (score was corrected)
       _currentWinner = _Winner.none;
-      _hasShownConfetti = false;
     }
   }
 

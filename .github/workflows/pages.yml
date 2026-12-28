@@ -21,10 +21,13 @@ jobs:
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
-        with: { flutter-version: '3.38.3' }
+        with: { flutter-version: '3.50.4' }
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-pub --no-fatal-infos
 
       - name: Run Tests
         run: flutter test --no-pub --coverage

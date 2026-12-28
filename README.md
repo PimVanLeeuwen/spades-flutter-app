@@ -1,9 +1,9 @@
 # ♠️ Spades Scorer
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.38+-02569B?logo=flutter" alt="Flutter Version">
-  <img src="https://img.shields.io/badge/Dart-3.10+-0175C2?logo=dart" alt="Dart Version">
-  <img src="https://img.shields.io/badge/Platform-iOS%20%7C%20Android%20%7C%20Web%20%7C%20Desktop-lightgrey" alt="Platforms">
+  <img src="https://img.shields.io/badge/Flutter-3.50+-02569B?logo=flutter" alt="Flutter Version">
+  <img src="https://img.shields.io/badge/Dart-3.14+-0175C2?logo=dart" alt="Dart Version">
+  <img src="https://img.shields.io/badge/Platform-Web-lightgrey" alt="Platforms">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="License">
 </p>
 
@@ -39,7 +39,7 @@ A beautiful, modern Flutter application for keeping score in the card game **Spa
 - 🎨 **Modern Dark Theme** - Sleek, eye-friendly design
 - 📱 **Cupertino Design** - iOS-style UI that works everywhere
 - ⚡ **Fast & Responsive** - Optimized for smooth interactions
-- 🔄 **Cross-Platform** - Runs on iOS, Android, Web, and Desktop
+- 🌐 **Web App** - Runs in any modern browser, on phone and desktop
 
 ---
 
@@ -102,8 +102,8 @@ lib/
 
 ### Prerequisites
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.38+)
-- Dart SDK (3.10+)
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) (3.50+)
+- Dart SDK (3.14+)
 - An IDE (VS Code, Android Studio, or IntelliJ)
 
 ### Installation
@@ -121,13 +121,7 @@ lib/
 
 3. **Run the app**
    ```bash
-   # Run on default device
-   flutter run
-
-   # Run on specific platform
-   flutter run -d chrome      # Web
-   flutter run -d ios         # iOS Simulator
-   flutter run -d macos       # macOS Desktop
+   flutter run -d chrome
    ```
 
 ### Running Tests
@@ -163,7 +157,7 @@ For those unfamiliar with Spades, here's how scoring works:
 
 | Technology | Purpose |
 |------------|---------|
-| **Flutter** | Cross-platform UI framework |
+| **Flutter** | UI framework |
 | **Riverpod** | State management |
 | **GoRouter** | Declarative routing |
 | **Hive** | Local NoSQL database |
