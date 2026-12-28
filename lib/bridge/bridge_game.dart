@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../games/saved_game.dart';
 
 /// A game of Boeren Bridge: a table of round scores, one column per player.
@@ -40,6 +42,38 @@ class BridgeGame extends SavedGame {
       rounds.fold(0, (sum, round) => sum + round[player]),
   ];
 
+  /// Per player the total after every round.
+  List<List<int>> get runningTotals {
+    final totals = List.filled(players.length, 0);
+    final perPlayer = [for (final _ in players) <int>[]];
+    for (final round in rounds) {
+      for (final (player, score) in round.indexed) {
+        perPlayer[player].add(totals[player] += score);
+      }
+    }
+    return perPlayer;
+  }
+
+  /// The players with the highest total, more than one when they are tied.
+  /// Empty until the game is finished.
+  List<int> get winners {
+    if (!isFinished || rounds.isEmpty) return const [];
+    final totals = this.totals;
+    final highest = totals.reduce(math.max);
+    return [
+      for (final (player, total) in totals.indexed)
+        if (total == highest) player,
+    ];
+  }
+
+  /// Whether anyone has a score in the last round. A round of only zeros has
+  /// not been filled in yet.
+  bool get lastRoundHasScores =>
+      rounds.isNotEmpty && rounds.last.any((score) => score != 0);
+
+  /// Whether there is anything to finish with.
+  bool get canFinish => rounds.any((round) => round.any((score) => score != 0));
+
   /// Adds a round in which everyone still has 0.
   BridgeGame withNewRound() =>
       _copy(rounds: [...rounds, List.filled(players.length, 0)]);
@@ -55,10 +89,26 @@ class BridgeGame extends SavedGame {
     return _copy(rounds: [...rounds]..[round] = scores);
   }
 
-  BridgeGame withoutRound(int round) =>
-      _copy(rounds: [...rounds]..removeAt(round));
+  BridgeGame withCorrectedRound(int round, List<int> scores) {
+    if (scores.length != players.length) {
+      throw ArgumentError.value(scores, 'scores', 'needs one per player');
+    }
+    return _copy(rounds: [...rounds]..[round] = scores);
+  }
 
-  BridgeGame withFinished(bool finished) => _copy(isFinished: finished);
+  /// A finished game without any rounds left is open again.
+  BridgeGame withoutRound(int round) => _copy(
+    rounds: [...rounds]..removeAt(round),
+    isFinished: isFinished && rounds.length > 1,
+  );
+
+  /// Finishing drops a last round that was added but never filled in.
+  BridgeGame withFinished(bool finished) => _copy(
+    rounds: finished && rounds.isNotEmpty && !lastRoundHasScores
+        ? rounds.sublist(0, rounds.length - 1)
+        : rounds,
+    isFinished: finished,
+  );
 
   @override
   BridgeGame withUpdatedAt(DateTime time) => _copy(updatedAt: time);

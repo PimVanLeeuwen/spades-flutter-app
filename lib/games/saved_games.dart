@@ -28,7 +28,11 @@ class SavedGames extends AsyncNotifier<List<SavedGame>> {
   );
 
   Future<BridgeGame> startBridge(List<String> players) => _add(
-    BridgeGame.start(id: const Uuid().v4(), now: _now(), players: players),
+    BridgeGame.start(
+      id: const Uuid().v4(),
+      now: _now(),
+      players: players,
+    ).withNewRound(),
   );
 
   /// Shows the change at once and then stores it. The returned future fails

@@ -42,4 +42,82 @@ void main() {
     expect(game.withFinished(true).isFinished, isTrue);
     expect(game.withFinished(true).withFinished(false).isFinished, isFalse);
   });
+
+  group('finishing', () {
+    BridgeGame played(List<List<int>> rounds) {
+      var game = newGame();
+      for (final (index, scores) in rounds.indexed) {
+        game = game.withNewRound().withCorrectedRound(index, scores);
+      }
+      return game;
+    }
+
+    test('the highest total wins and a tie shares the win', () {
+      final game = played([
+        [12, 10, -2],
+        [-2, 0, 12],
+      ]);
+      expect(game.winners, isEmpty, reason: 'not finished yet');
+      expect(game.withFinished(true).winners, [0, 1, 2]);
+      expect(
+        game.withCorrectedRound(1, [-4, 0, 12]).withFinished(true).winners,
+        [1, 2],
+      );
+    });
+
+    test('negative totals can win too', () {
+      expect(
+        played([
+          [-6, -2, -4],
+        ]).withFinished(true).winners,
+        [1],
+      );
+    });
+
+    test('drops a last round that was never filled in', () {
+      final game = played([
+        [12, 10, -2],
+      ]).withNewRound();
+      expect(game.withFinished(true).rounds, hasLength(1));
+      expect(game.withFinished(false).rounds, hasLength(2));
+    });
+
+    test('needs a score', () {
+      expect(newGame().canFinish, isFalse);
+      expect(newGame().withNewRound().canFinish, isFalse);
+      expect(
+        played([
+          [0, 0, 2],
+        ]).withNewRound().canFinish,
+        isTrue,
+      );
+    });
+
+    test('deleting the only round opens the game again', () {
+      final game = played([
+        [12, 10, -2],
+        [10, 10, 10],
+      ]).withFinished(true);
+      expect(game.withoutRound(0).isFinished, isTrue);
+      expect(game.withoutRound(0).withoutRound(0).isFinished, isFalse);
+    });
+
+    test('running totals follow every round', () {
+      final game = played([
+        [12, 10, -2],
+        [-2, 10, 12],
+      ]);
+      expect(game.runningTotals, [
+        [12, 10],
+        [10, 20],
+        [-2, 10],
+      ]);
+      expect(newGame().runningTotals, [<int>[], <int>[], <int>[]]);
+    });
+
+    test('a corrected round needs a score per player', () {
+      final game = newGame().withNewRound();
+      expect(() => game.withCorrectedRound(0, [1, 2]), throwsArgumentError);
+    });
+  });
 }

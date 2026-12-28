@@ -22,6 +22,15 @@ String gameRoute(SavedGame game) => switch (game) {
 String teamName(SpadesGame game, int team) =>
     game.teamPlayers(team).join(' en ');
 
+/// "Anna", "Anna en Bram" or "Anna, Bram en Cas".
+String listOf(List<String> names) => names.length < 2
+    ? names.join()
+    : '${names.sublist(0, names.length - 1).join(', ')} en ${names.last}';
+
+/// "Anna wint" or "Anna en Bram winnen".
+String winText(List<String> winners) =>
+    '${listOf(winners)} ${winners.length == 1 ? 'wint' : 'winnen'}';
+
 String rounds(int count) => countOf(count, 'ronde', 'rondes');
 
 String countOf(int count, String one, String many) =>

@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 
+import '../bridge/bridge_game.dart';
 import '../colors.dart';
+import '../spades/spades_game.dart';
 import 'app_button.dart';
 import 'app_page.dart';
 
@@ -11,22 +15,67 @@ Future<List<String>?> showNewSpadesSheet(
   required List<String> suggestions,
 }) => showCupertinoModalPopup<List<String>>(
   context: context,
-  builder: (_) => NewSpadesSheet(suggestions: suggestions),
+  builder: (_) => NewGameSheet(
+    title: 'Nieuw spel Spades',
+    suggestions: suggestions,
+    minPlayers: SpadesGame.playerCount,
+    maxPlayers: SpadesGame.playerCount,
+    inTeams: true,
+  ),
 );
 
-class NewSpadesSheet extends StatefulWidget {
+/// Asks for the players of a new game of Boeren Bridge, in table order.
+Future<List<String>?> showNewBridgeSheet(
+  BuildContext context, {
+  required List<String> suggestions,
+}) => showCupertinoModalPopup<List<String>>(
+  context: context,
+  builder: (_) => NewGameSheet(
+    title: 'Nieuw spel Boeren Bridge',
+    suggestions: suggestions,
+    minPlayers: BridgeGame.minPlayers,
+    maxPlayers: BridgeGame.maxPlayers,
+  ),
+);
+
+/// A form with a field per player, two on a row. It starts with four fields
+/// and adds a row once all of them are filled in, up to [maxPlayers]. Fields
+/// beyond [minPlayers] can stay empty.
+class NewGameSheet extends StatefulWidget {
+  final String title;
+
   /// Names to offer as a tap, most recent first.
   final List<String> suggestions;
 
-  const NewSpadesSheet({super.key, required this.suggestions});
+  final int minPlayers;
+  final int maxPlayers;
+
+  /// Shows every row as a team.
+  final bool inTeams;
+
+  const NewGameSheet({
+    super.key,
+    required this.title,
+    required this.suggestions,
+    required this.minPlayers,
+    required this.maxPlayers,
+    this.inTeams = false,
+  });
 
   @override
-  State<NewSpadesSheet> createState() => _NewSpadesSheetState();
+  State<NewGameSheet> createState() => _NewGameSheetState();
 }
 
-class _NewSpadesSheetState extends State<NewSpadesSheet> {
-  final _names = List.generate(4, (_) => TextEditingController());
-  final _focus = List.generate(4, (_) => FocusNode());
+class _NewGameSheetState extends State<NewGameSheet> {
+  late final _names = List.generate(
+    widget.maxPlayers,
+    (_) => TextEditingController(),
+  );
+  late final _focus = List.generate(widget.maxPlayers, (_) => FocusNode());
+
+  /// How many fields there are. It only grows, so nothing moves up while
+  /// someone clears a name.
+  int _fields = 4;
 
   /// The field a tapped suggestion goes to. Tapping a suggestion can take the
   /// focus away, so the last focused field is remembered here.
@@ -36,8 +85,8 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
   @override
   void initState() {
     super.initState();
-    for (var i = 0; i < 4; i++) {
-      _names[i].addListener(() => setState(() {}));
+    for (var i = 0; i < widget.maxPlayers; i++) {
+      _names[i].addListener(_onNameChanged);
       _focus[i].addListener(() {
         if (_focus[i].hasFocus) _current = i;
       });
@@ -57,22 +106,47 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
 
   String _name(int player) => _names[player].text.trim();
 
+  /// The names that are filled in, without the empty fields between them.
+  List<String> get _filled => [
+    for (var i = 0; i < _fields; i++)
+      if (_name(i).isNotEmpty) _name(i),
+  ];
+
   bool _isUsed(String name) =>
-      Iterable<int>.generate(4)
-          .any((player) => _name(player).toLowerCase() == name.toLowerCase());
+      _filled.any((used) => used.toLowerCase() == name.toLowerCase());
 
   int get _firstEmpty =>
-      Iterable<int>.generate(4)
+      Iterable<int>.generate(_fields)
           .firstWhere((player) => _name(player).isEmpty, orElse: () => -1);
 
+  /// The empty fields that have to be filled in to reach enough players.
+  Iterable<int> get _missing =>
+      Iterable<int>.generate(_fields)
+          .where((player) => _name(player).isEmpty)
+          .take(math.max(0, widget.minPlayers - _filled.length));
+
+  void _onNameChanged() => setState(() {
+    if (_firstEmpty == -1) {
+      _fields = math.min(_fields + 2, widget.maxPlayers);
+    }
+  });
+
   void _submit() {
-    final empty = _firstEmpty;
-    if (empty == -1) {
-      Navigator.of(context).pop([for (var i = 0; i < 4; i++) _name(i)]);
+    final missing = _missing.firstOrNull;
+    if (missing == null) {
+      Navigator.of(context).pop(_filled);
       return;
     }
     setState(() => _showErrors = true);
-    _focus[empty].requestFocus();
+    _focus[missing].requestFocus();
+  }
+
+  /// The done key goes to the next field. It starts the game from the last
+  /// one, or from an empty one when there are enough players.
+  void _onDone(int player) {
+    final enough = _name(player).isEmpty && _missing.isEmpty;
+    if (player == _fields - 1 || enough) return _submit();
+    _focus[player + 1].requestFocus();
   }
 
   void _fillIn(String name) {
@@ -113,9 +187,8 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildTeam(0, AppColors.teamA),
-                        const SizedBox(height: 12),
-                        _buildTeam(1, AppColors.teamB),
+                        for (var first = 0; first < _fields; first += 2)
+                          _buildRow(first),
                         if (widget.suggestions.isNotEmpty) ...[
                           const SectionTitle('Eerder gespeeld'),
                           Wrap(
@@ -142,10 +215,10 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
 
   Widget _buildHeader() => Row(
     children: [
-      const Expanded(
+      Expanded(
         child: Text(
-          'Nieuw spel Spades',
-          style: TextStyle(
+          widget.title,
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -165,32 +238,36 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
     ],
   );
 
-  Widget _buildTeam(int team, Color color) => Column(
+  /// The fields of players [first] and the one after.
+  Widget _buildRow(int first) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        'Team ${team + 1}',
-        style: TextStyle(
-          color: color,
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
+      if (first > 0) SizedBox(height: widget.inTeams ? 12 : 8),
+      if (widget.inTeams) ...[
+        Text(
+          'Team ${first ~/ 2 + 1}',
+          style: TextStyle(
+            color: teamColor(first ~/ 2),
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-      ),
-      const SizedBox(height: 6),
+        const SizedBox(height: 6),
+      ],
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: _buildField(team * 2)),
+          Expanded(child: _buildField(first)),
           const SizedBox(width: 8),
-          Expanded(child: _buildField(team * 2 + 1)),
+          Expanded(child: _buildField(first + 1)),
         ],
       ),
     ],
   );
 
   Widget _buildField(int player) {
-    final missing = _showErrors && _name(player).isEmpty;
-    final last = player == 3;
+    final missing = _showErrors && _missing.contains(player);
+    final last = player == widget.maxPlayers - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -201,9 +278,8 @@ class _NewSpadesSheetState extends State<NewSpadesSheet> {
           autocorrect: false,
           textCapitalization: TextCapitalization.words,
           textInputAction: last ? TextInputAction.done : TextInputAction.next,
-          onSubmitted: (_) =>
-              last ? _submit() : _focus[player + 1].requestFocus(),
-          placeholder: 'Speler ${player % 2 + 1}',
+          onSubmitted: (_) => _onDone(player),
+          placeholder: 'Speler ${(widget.inTeams ? player % 2 : player) + 1}',
           placeholderStyle: const TextStyle(color: AppColors.textMuted),
           style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
           padding: const EdgeInsets.all(11),

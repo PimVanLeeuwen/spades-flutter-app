@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'colors.dart';
+import 'screens/bridge_screen.dart';
 import 'screens/games_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/spades_screen.dart';
@@ -33,6 +34,10 @@ GoRouter createRouter({String initialLocation = '/'}) => GoRouter(
     GoRoute(
       path: '/spades/:id',
       builder: (_, state) => SpadesScreen(gameId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/bridge/:id',
+      builder: (_, state) => BridgeScreen(gameId: state.pathParameters['id']!),
     ),
   ],
   errorBuilder: (context, _) => MessagePage(

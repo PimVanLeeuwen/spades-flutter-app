@@ -1,17 +1,22 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spades/widget/new_spades_sheet.dart';
+import 'package:spades/widget/new_game_sheet.dart';
 
 void main() {
   late Future<List<String>?> result;
 
-  Future<void> open(WidgetTester tester, List<String> suggestions) async {
+  Future<void> open(
+    WidgetTester tester,
+    List<String> suggestions, {
+    bool bridge = false,
+  }) async {
     await tester.pumpWidget(
       CupertinoApp(
         home: Builder(
           builder: (context) => CupertinoButton(
-            onPressed: () =>
-                result = showNewSpadesSheet(context, suggestions: suggestions),
+            onPressed: () => result = (bridge
+                ? showNewBridgeSheet
+                : showNewSpadesSheet)(context, suggestions: suggestions),
             child: const Text('open'),
           ),
         ),
@@ -94,5 +99,51 @@ void main() {
     await tester.tap(find.byIcon(CupertinoIcons.xmark));
     await tester.pumpAndSettle();
     expect(await result, isNull);
+  });
+
+  group('Boeren Bridge', () {
+    testWidgets('two players are enough, empty fields are skipped', (
+      tester,
+    ) async {
+      await open(tester, [], bridge: true);
+      await tester.enterText(field(1), 'Anna');
+      await tester.tap(find.text('Start spel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vul een naam in'), findsOneWidget);
+
+      await tester.enterText(field(3), 'Bram');
+      await tester.tap(find.text('Start spel'));
+      await tester.pumpAndSettle();
+      expect(await result, ['Anna', 'Bram']);
+    });
+
+    testWidgets('fields are added until there are ten', (tester) async {
+      final names = [for (var i = 0; i < 12; i++) 'Naam$i'];
+      await open(tester, names, bridge: true);
+      expect(find.byType(CupertinoTextField), findsNWidgets(4));
+      for (final name in names) {
+        final chip = find.widgetWithText(CupertinoButton, name);
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(CupertinoTextField), findsNWidgets(10));
+      await tester.tap(find.text('Start spel'));
+      await tester.pumpAndSettle();
+      expect(await result, names.take(10));
+    });
+
+    testWidgets('done on an empty field starts with enough players', (
+      tester,
+    ) async {
+      await open(tester, [], bridge: true);
+      for (final name in ['Anna', 'Bram', 'Cas', '']) {
+        tester.testTextInput.enterText(name);
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pumpAndSettle();
+      }
+      expect(await result, ['Anna', 'Bram', 'Cas']);
+    });
   });
 }

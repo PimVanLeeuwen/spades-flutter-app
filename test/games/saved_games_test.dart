@@ -49,7 +49,7 @@ void main() {
     expect(list, hasLength(2));
     expect(list.first.id, first.id);
     expect(list.first.updatedAt, now);
-    expect((list.first as BridgeGame).rounds, hasLength(1));
+    expect((list.first as BridgeGame).rounds, hasLength(2));
   });
 
   test('a deleted game is gone, also after a restart', () async {
@@ -68,6 +68,6 @@ void main() {
     memory.failWrites = true;
     await expectLater(games.save(game.withNewRound()), throwsStateError);
     final shown = app.read(savedGamesProvider).requireValue.single;
-    expect((shown as BridgeGame).rounds, hasLength(1));
+    expect((shown as BridgeGame).rounds, hasLength(2));
   });
 }

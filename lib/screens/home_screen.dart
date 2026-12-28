@@ -8,7 +8,7 @@ import '../games/recent_players.dart';
 import '../games/saved_games.dart';
 import '../widget/app_card.dart';
 import '../widget/app_page.dart';
-import '../widget/new_spades_sheet.dart';
+import '../widget/new_game_sheet.dart';
 
 /// The start of the app: continue the last game, start one, or look back.
 class HomeScreen extends ConsumerWidget {
@@ -39,20 +39,18 @@ class HomeScreen extends ConsumerWidget {
               Expanded(
                 child: _GameCard(
                   icon: CupertinoIcons.suit_spade_fill,
-                  color: AppColors.accent,
                   title: 'Spades',
                   subtitle: 'Twee teams, tot 500',
                   onPressed: () => _startSpades(context, ref),
                 ),
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: _GameCard(
                   icon: CupertinoIcons.table,
-                  color: AppColors.textMuted,
                   title: 'Boeren Bridge',
-                  subtitle: 'Binnenkort',
-                  onPressed: null,
+                  subtitle: '2 tot 10 spelers',
+                  onPressed: () => _startBridge(context, ref),
                 ),
               ),
             ],
@@ -80,15 +78,27 @@ class HomeScreen extends ConsumerWidget {
   Future<void> _startSpades(BuildContext context, WidgetRef ref) async {
     final names = await showNewSpadesSheet(
       context,
-      suggestions: recentPlayers([
-        for (final game in ref.read(savedGamesProvider).value ?? const [])
-          game.players,
-      ]),
+      suggestions: _suggestions(ref),
     );
     if (names == null) return;
     final game = await ref.read(savedGamesProvider.notifier).startSpades(names);
     if (context.mounted) context.push(gameRoute(game));
   }
+
+  Future<void> _startBridge(BuildContext context, WidgetRef ref) async {
+    final names = await showNewBridgeSheet(
+      context,
+      suggestions: _suggestions(ref),
+    );
+    if (names == null) return;
+    final game = await ref.read(savedGamesProvider.notifier).startBridge(names);
+    if (context.mounted) context.push(gameRoute(game));
+  }
+
+  List<String> _suggestions(WidgetRef ref) => recentPlayers([
+    for (final game in ref.read(savedGamesProvider).value ?? const [])
+      game.players,
+  ]);
 }
 
 const _titleStyle = TextStyle(
@@ -152,14 +162,12 @@ class _LinkCard extends StatelessWidget {
 /// Starts a new game of one kind.
 class _GameCard extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String title;
   final String subtitle;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   const _GameCard({
     required this.icon,
-    required this.color,
     required this.title,
     required this.subtitle,
     required this.onPressed,
@@ -171,14 +179,9 @@ class _GameCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 24, color: color),
+        Icon(icon, size: 24, color: AppColors.accent),
         const SizedBox(height: 10),
-        Text(
-          title,
-          style: onPressed == null
-              ? _titleStyle.copyWith(color: AppColors.textMuted)
-              : _titleStyle,
-        ),
+        Text(title, style: _titleStyle),
         const SizedBox(height: 2),
         Text(subtitle, style: _subtitleStyle),
       ],

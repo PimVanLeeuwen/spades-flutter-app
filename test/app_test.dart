@@ -85,7 +85,7 @@ void main() {
       await open(tester);
       expect(find.text('Verder spelen'), findsNothing);
       expect(find.text('Nog geen spellen'), findsOneWidget);
-      expect(find.text('Binnenkort'), findsOneWidget);
+      expect(find.text('Boeren Bridge'), findsOneWidget);
     });
 
     testWidgets('the whole app runs in Dutch', (tester) async {
@@ -163,7 +163,7 @@ void main() {
     testWidgets('unknown games and pages lead back to the start', (
       tester,
     ) async {
-      for (final at in ['/spades/nope', '/play/old-link']) {
+      for (final at in ['/spades/nope', '/bridge/nope', '/play/old-link']) {
         await open(tester, at: at);
         expect(tester.takeException(), isNull);
         await tapText(tester, 'Naar het begin');

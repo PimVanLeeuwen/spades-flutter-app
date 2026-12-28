@@ -1,21 +1,17 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../colors.dart';
 import '../games/game_text.dart';
-import '../games/saved_game.dart';
-import '../games/saved_games.dart';
 import '../spades/spades_game.dart';
 import '../spades/spades_hand.dart';
 import '../spades/spades_rules.dart';
 import '../widget/app_button.dart';
 import '../widget/app_card.dart';
-import '../widget/app_page.dart';
 import '../widget/hand_editor.dart';
-import '../widget/message_page.dart';
 import '../widget/spades_score_header.dart';
 import '../widget/spades_win_card.dart';
+import 'game_screen_state.dart';
 
 /// Keeps the score of one game of Spades.
 class SpadesScreen extends ConsumerStatefulWidget {
@@ -27,59 +23,25 @@ class SpadesScreen extends ConsumerStatefulWidget {
   ConsumerState<SpadesScreen> createState() => _SpadesScreenState();
 }
 
-class _SpadesScreenState extends ConsumerState<SpadesScreen> {
-  final _scroll = ScrollController();
-  bool _scrolledToOpenHand = false;
-  bool _saveFailed = false;
-
+class _SpadesScreenState extends GameScreenState<SpadesGame, SpadesScreen> {
   /// The finished hand that is being corrected, and its unsaved new version.
   int? _editedIndex;
   SpadesHand _draft = const SpadesHand();
 
   @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
+  String get gameId => widget.gameId;
 
-  void _leave() => context.canPop() ? context.pop() : context.go('/');
-
-  SpadesGame? _find(List<SavedGame>? games) => games
-      ?.whereType<SpadesGame>()
-      .where((game) => game.id == widget.gameId)
-      .firstOrNull;
-
-  bool get _isWon =>
-      _find(ref.read(savedGamesProvider).value)?.isFinished ?? false;
-
-  Future<void> _change(SpadesGame Function(SpadesGame game) change) async {
-    final wasWon = _isWon;
-    var failed = false;
-    try {
-      await ref
-          .read(savedGamesProvider.notifier)
-          .change<SpadesGame>(widget.gameId, change);
-    } catch (_) {
-      failed = true;
-    }
-    if (!mounted) return;
-    if (failed != _saveFailed) setState(() => _saveFailed = failed);
-    // A correction can decide the game too, so bring the result into view.
-    if (!wasWon && _isWon) _scrollToEnd();
-  }
+  @override
+  String get title => 'Spades';
 
   Future<void> _finishHand() async {
-    await _change(
+    await change(
       (game) => game.openHand.isComplete && !game.isFinished
           ? game.finishOpenHand()
           : game,
     );
-    _scrollToEnd();
+    scrollToEnd();
   }
-
-  void _scrollToEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
-  });
 
   void _startEditing(int index, SpadesHand hand) => setState(() {
     _editedIndex = index;
@@ -91,92 +53,39 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
   void _saveEdit(int index) {
     final corrected = _draft;
     _stopEditing();
-    _change((game) => game.withCorrectedHand(index, corrected));
+    change((game) => game.withCorrectedHand(index, corrected));
   }
 
   Future<void> _deleteHand(int index) async {
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (context) => CupertinoAlertDialog(
-        title: Text('Ronde ${index + 1} verwijderen?'),
-        content: const Text('De score wordt opnieuw berekend.'),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuleren'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Verwijderen'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (!await confirmDeleteRound(index)) return;
     _stopEditing();
-    await _change((game) => game.withoutHand(index));
+    await change((game) => game.withoutHand(index));
   }
 
   @override
-  Widget build(BuildContext context) {
-    final games = ref.watch(savedGamesProvider);
-    final game = _find(games.value);
-    if (game == null) {
-      if (games.isLoading) return const AppPage(title: 'Spades', children: []);
-      return MessagePage(
-        title: 'Spades',
-        message: 'Dit spel staat niet op dit apparaat.',
-        buttonLabel: 'Naar het begin',
-        onPressed: () => context.go('/'),
-      );
-    }
-    if (!_scrolledToOpenHand) {
-      _scrolledToOpenHand = true;
-      _scrollToEnd();
-    }
+  Widget buildHeader(SpadesGame game) => SpadesScoreHeader(game: game);
 
+  @override
+  List<Widget> buildRounds(SpadesGame game) {
     final results = game.results;
-    return AppPage(
-      title: 'Spades',
-      onBack: _leave,
-      controller: _scroll,
-      header: SpadesScoreHeader(game: game),
-      children: [
-        if (_saveFailed) _buildSaveError(),
-        for (final (index, hand) in game.hands.indexed) ...[
-          if (index == _editedIndex)
-            _buildEditedHand(game, index, results)
-          else
-            _FinishedHand(
-              number: index + 1,
-              result: results[index],
-              onPressed: () => _startEditing(index, hand),
-            ),
-          const SizedBox(height: 6),
-        ],
-        if (game.winner case final winner?)
-          SpadesWinCard(game: game, winner: winner)
+    return [
+      for (final (index, hand) in game.hands.indexed) ...[
+        if (index == _editedIndex)
+          _buildEditedHand(game, index, results)
         else
-          _buildOpenHand(game, results.lastOrNull),
+          _FinishedHand(
+            number: index + 1,
+            result: results[index],
+            onPressed: () => _startEditing(index, hand),
+          ),
+        const SizedBox(height: 6),
       ],
-    );
+      if (game.winner case final winner?)
+        SpadesWinCard(game: game, winner: winner)
+      else
+        _buildOpenHand(game, results.lastOrNull),
+    ];
   }
-
-  Widget _buildSaveError() => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: AppCard(
-      onPressed: () => _change((game) => game.withUpdatedAt(DateTime.now())),
-      child: const Text(
-        'Opslaan is niet gelukt. Tik om het opnieuw te proberen.',
-        style: TextStyle(
-          color: AppColors.error,
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-    ),
-  );
 
   Widget _buildOpenHand(SpadesGame game, (TeamResult, TeamResult)? before) {
     final hand = game.openHand;
@@ -191,8 +100,8 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
             players: game.players,
             hand: hand,
             result: _preview(hand, before),
-            onChange: (change) =>
-                _change((game) => game.withOpenHand(change(game.openHand))),
+            onChange: (edit) =>
+                change((game) => game.withOpenHand(edit(game.openHand))),
           ),
         ),
         const SizedBox(height: 8),
@@ -218,24 +127,14 @@ class _SpadesScreenState extends ConsumerState<SpadesScreen> {
           players: game.players,
           hand: _draft,
           result: _preview(_draft, index == 0 ? null : results[index - 1]),
-          onChange: (change) => setState(() => _draft = change(_draft)),
+          onChange: (edit) => setState(() => _draft = edit(_draft)),
         ),
       ),
       const SizedBox(height: 8),
-      AppButton(
-        label: 'Wijziging opslaan',
-        onPressed: _draft.isComplete ? () => _saveEdit(index) : null,
-      ),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          _TextButton('Annuleren', AppColors.textSecondary, _stopEditing),
-          _TextButton(
-            'Ronde verwijderen',
-            AppColors.error,
-            () => _deleteHand(index),
-          ),
-        ],
+      EditActions(
+        onSave: _draft.isComplete ? () => _saveEdit(index) : null,
+        onCancel: _stopEditing,
+        onDelete: () => _deleteHand(index),
       ),
     ],
   );
@@ -396,22 +295,4 @@ class _FinishedHand extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _TextButton extends StatelessWidget {
-  final String label;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const _TextButton(this.label, this.color, this.onPressed);
-
-  @override
-  Widget build(BuildContext context) => CupertinoButton(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    onPressed: onPressed,
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w400),
-    ),
-  );
 }
